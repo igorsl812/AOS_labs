@@ -51,7 +51,7 @@ Fs = Nfft/T_symb;
 N_symbs = 40;
 
 %% канал 
-SNR_vector = 1:15; 
+SNR_vector = 1:10; 
 BER_vector = zeros(1, length(SNR_vector));
 BER_vector_fbmc = zeros(1, length(SNR_vector));
 
@@ -272,9 +272,8 @@ pwelch(FBMC_centered, [], [], [], Fs, 'centered');
 legend('OFDM', ['FBMC-OQAM (K=' num2str(K) ')']);
 title('Спектр мощности OFDM и FBMC-OQAM');
 
-%% Теоретическая кривая (ваша исходная формула без поправок)
-P_const = mean(abs(qammod(0:M_inf-1, M_inf)).^2);   
-EbN0_vector = SNR_vector - 10*log10(P_const);
+%% Теоретическая кривая 
+EbN0_vector = SNR_vector - 10*log10(mean(abs(qammod(0:M_inf-1, M_inf)).^2));
 
 % Теоретический BER для 16-QAM в канале АБГШ
 BER_theory = berawgn(EbN0_vector, 'qam', M_inf);
@@ -295,20 +294,28 @@ ylabel('BER');
 title(['Кривая помехоустойчивости FBMC-OQAM (K = ' num2str(K) ')']);
 legend(['Экспериментальный BER (FBMC, K=' num2str(K) ')'], 'Теоретический BER', 'Location', 'SouthWest');
 
-%% Сравнение вычислительной сложности (практика и теория)
-mult_ofdm = Nfft * log2(Nfft); 
-mult_fbmc = 2 * (KF * log2(KF) + KL * (2*K - 1)); 
+%% Сравнение вычислительной сложности
 
+% Теория 
+mult_ofdm = Nfft * log2(Nfft);
+mult_fbmc = KF*log2(KF); 
+
+% Практика 
+t_ofdm_bit = time_ofdm / total_bits;
+t_fbmc_bit = time_fbmc / total_bits_fbmc;
+
+% Построение графиков
 figure
 subplot(1,2,1);
-bar([time_ofdm, time_fbmc]);
+bar([t_ofdm_bit, t_fbmc_bit] * 1e6);
 set(gca, 'XTickLabel', {'OFDM', ['FBMC (K=' num2str(K) ')']});
-ylabel('Время выполнения, с');
-title('Практическая сложность (время)');
+ylabel('Время на 1 бит, мкс');
+title('Практическая сложность');
 grid on;
+
 subplot(1,2,2);
 bar([mult_ofdm, mult_fbmc]);
 set(gca, 'XTickLabel', {'OFDM', ['FBMC (K=' num2str(K) ')']});
-ylabel('Число комплексных умножений');
-title('Теоретическая сложность (операции)');
+ylabel('Комплексные умножения');
+title('Теоретическая сложность');
 grid on;
